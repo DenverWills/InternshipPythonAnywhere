@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<!--
+  Standalone snapping repro - NOT part of the app, safe to delete.
+
+  Uses the exact same Leaflet + Leaflet-Geoman-Free CDN versions and the
+  exact same map.pm.setGlobalOptions() call as static/js/geoman-integration.js,
+  with two overlapping polygons pre-drawn on load. Open this file directly
+  in a browser (no server needed) and try dragging a vertex of the red
+  polygon close to a vertex/edge of the blue one.
+
+  If it snaps here but not in the real app, the bug is something in the
+  app's surrounding code/CSS. If it doesn't snap here either, it's a
+  Geoman version/config issue independent of our app.
+-->
+<html>
+<head>
+  <meta charset="utf-8" />
+  <title>Geoman snapping repro</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@geoman-io/leaflet-geoman-free@2.20.0/dist/leaflet-geoman.css" />
+  <style>
+    html, body, #map { height: 100%; margin: 0; }
+    #log {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      max-height: 30%;
+      overflow-y: auto;
+      background: rgba(0,0,0,0.85);
+      color: #0f0;
+      font: 12px monospace;
+      padding: 8px;
+      z-index: 9999;
+    }
+  </style>
+</head>
+<body>
+  <div id="map"></div>
+  <div id="log">Log: click the Edit (pencil) button, then drag a vertex of the RED polygon near the BLUE one's vertices/edges.</div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@geoman-io/leaflet-geoman-free@2.20.0/dist/leaflet-geoman.min.js"></script>
+  <script>
+    const log = (msg) => {
+      const el = document.getElementById('log');
+      const line = document.createElement('div');
+      line.textContent = `[${new Date().toLocaleTimeString()}] ${msg}`;
+      el.appendChild(line);
+      el.scrollTop = el.scrollHeight;
+    };
+
+    const map = L.map('map').setView([0, 0], 19);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      attribution: '&copy; OpenStreetMap',
+    }).addTo(map);
+
+    // Two overlapping-ish polygons, ~15m apart so they're close on screen at z19
+    const redPoly = L.polygon(
+      [
+        [0.0002, -0.0002],
+        [0.0003, -0.0004],
+        [0.0002, 0.0002],
+        [0, 0],
+      ],
+      { color: 'red', fillColor: 'red', fillOpacity: 0.3 }
+    ).addTo(map);
+
+    const bluePoly = L.polygon(
+      [
+        [-0.0002, 0.0001],
+        [0.0003, 0.00035],
+        [0.0003, 0.00045],
+        [-0.0002, 0.0003],
+      ],
+      { color: 'blue', fillColor: 'blue', fillOpacity: 0.3 }
+    ).addTo(map);
+
+    // Exact same global options as static/js/geoman-integration.js's setupControls()
+    map.pm.setGlobalOptions({
+      snappable: true,
+      snapDistance: 20,
+      snapVertex: true,
+      snapSegment: true,
+      snapMiddle: true,
+      allowSelfIntersection: false,
+    });
+
+    map.pm.addControls({
+      position: 'topleft',
+      drawMarker: false,
+      drawCircleMarker: false,
+      drawPolyline: true,
+      drawRectangle: true,
+      drawPolygon: true,
+      drawCircle: true,
+      drawText: true,
+      editMode: true,
+      dragMode: true,
+      cutPolygon: true,
+      removalMode: true,
+      rotateMode: true,
+    });
+
+    log('Map ready. globalOptions = ' + JSON.stringify(map.pm.getGlobalOptions()));
+
+    map.on('pm:globaleditmodetoggled', (e) => {
+      log('Global edit mode toggled: enabled=' + e.enabled);
+    });
+
+    // These fire on the layer AND on the map - listen on the map so we catch everything
+    map.on('pm:snap', (e) => {
+      log('✅ pm:snap fired! distance=' + e.distance.toFixed(1) + 'px, snapped to shape=' + (e.layerInteractedWith && e.layerInteractedWith._leaflet_id));
+    });
+    map.on('pm:unsnap', (e) => {
+      log('pm:unsnap fired (distance=' + e.distance.toFixed(1) + 'px)');
+    });
+    map.on('pm:markerdragstart', () => log('vertex drag started'));
+    map.on('pm:markerdragend', () => log('vertex drag ended'));
+  </script>
+</body>
+</html>

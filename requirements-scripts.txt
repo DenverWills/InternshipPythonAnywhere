@@ -1,0 +1,11 @@
+# Extra dependencies for scripts/apply_map_coordinates.py (ruler-based
+# node georeferencing from a spreadsheet) only - not needed to run the
+# app itself (see requirements.txt). Install alongside requirements.txt
+# only if you need to run that specific script:
+#
+#   pip install -r requirements.txt -r requirements-scripts.txt
+#
+openpyxl==3.1.5
+Pillow==10.4.0
+numpy==1.26.4
+scipy==1.13.1

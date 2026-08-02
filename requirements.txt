@@ -1,0 +1,30 @@
+# Versions are pinned (not left as ">=") for reproducible installs - a
+# fresh `pip install -r requirements.txt` should install the exact same
+# versions today as it did last month, rather than silently picking up
+# whatever a dependency's maintainer shipped in the meantime (a
+# supply-chain concern as much as a stability one). This does mean pins
+# go stale: periodically re-check each
+# package for security advisories affecting the pinned version (see the
+# comments below for what's already been checked and when) and bump
+# deliberately rather than floating unpinned.
+#
+# Last reviewed: 2026-07 - see individual comments below for what changed
+# and why. Flask-Login and PyMuPDF were already the latest release as of
+# this review; nothing else needed no action.
+Flask==3.1.3      # was 3.0.3 - fixes CVE-2026-27205 (missing Vary: Cookie header could let a shared/proxy cache leak one user's session-bearing response to another)
+Werkzeug==3.1.8   # was 3.0.3 - Flask 3.1.x requires Werkzeug >=3.1; also picks up unrelated Werkzeug fixes released since 3.0.3
+requests==2.34.2  # was 2.32.3 - routine currency bump, no specific CVE against 2.32.3 found
+gunicorn==26.0.0  # was 22.0.0 - routine currency bump; only breaking change since 22.0.0 is removal of the eventlet worker class, which this app doesn't use (see gunicorn.conf.py's worker_class = "gthread")
+PyMuPDF==1.28.0   # unchanged - already the latest release as of this review
+
+# --- Authentication (local accounts + Keycloak OIDC SSO + Active Directory/LDAP) ---
+Flask-Login==0.6.3  # unchanged - already the latest release as of this review
+Authlib==1.7.2       # was 1.3.2 - fixes several JWT/JWS signature-verification issues disclosed across the 1.3.x-1.6.x line (this is what backs Keycloak OIDC login, so worth taking seriously); test the SSO login flow after upgrading before relying on it in production
+ldap3==2.9.1         # new - backs Active Directory/LDAP login (see ldap_client.py). Pure-Python (no OpenLDAP/python-ldap C headers needed, unlike python-ldap). 2.9.1 (Jul 2021) is still the latest full stable release as of this review - newer 2.10.2 release-candidates exist upstream but haven't been promoted to a stable release; no known CVEs against this package.
+
+# scripts/apply_map_coordinates.py (ruler-based node georeferencing from a
+# spreadsheet) needs a few more packages (openpyxl, Pillow, numpy, scipy)
+# that the app itself never imports - see requirements-scripts.txt. Not
+# needed to run the app itself, which is why they're split out: keeps
+# the app's own dependency surface limited to what's actually running
+# there day to day.
